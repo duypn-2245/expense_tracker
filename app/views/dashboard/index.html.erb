@@ -1,0 +1,147 @@
+<%# T-042: Dashboard view %>
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">📊 Dashboard</h1>
+
+    <!-- Period selector (T-042.1) -->
+    <div class="flex gap-1 bg-gray-100 p-1 rounded-lg">
+      <% [[:day, 'Ngày'], [:week, 'Tuần'], [:month, 'Tháng']].each do |period_key, label| %>
+        <%= link_to label, dashboard_path(period: period_key),
+              class: "px-3 py-1.5 text-sm font-medium rounded-md transition-colors #{@period == period_key ? 'bg-white text-blue-700 shadow' : 'text-gray-600 hover:text-gray-900'}" %>
+      <% end %>
+    </div>
+  </div>
+
+  <% if @summary[:total_income] == 0 && @summary[:total_expense] == 0 %>
+    <%# Empty state %>
+    <div class="text-center py-16 bg-white rounded-lg shadow">
+      <p class="text-5xl mb-4">📭</p>
+      <p class="text-lg font-medium text-gray-600">Chưa có giao dịch nào trong kỳ này.</p>
+      <%= link_to '+ Thêm giao dịch', new_transaction_path,
+            class: 'mt-4 inline-block px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 text-sm font-medium' %>
+    </div>
+  <% else %>
+
+    <!-- Summary cards (T-042.2, FR-010) -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <!-- Tổng thu -->
+      <div class="bg-white rounded-lg shadow p-5 border-l-4 border-green-500">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500 font-medium">Tổng thu</p>
+            <p class="text-2xl font-bold text-green-600 mt-1"><%= format_currency(@summary[:total_income]) %></p>
+          </div>
+          <span class="text-3xl text-green-400">↑</span>
+        </div>
+      </div>
+
+      <!-- Tổng chi -->
+      <div class="bg-white rounded-lg shadow p-5 border-l-4 border-red-500">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500 font-medium">Tổng chi</p>
+            <p class="text-2xl font-bold text-red-600 mt-1"><%= format_currency(@summary[:total_expense]) %></p>
+          </div>
+          <span class="text-3xl text-red-400">↓</span>
+        </div>
+      </div>
+
+      <!-- Số dư -->
+      <% balance_positive = @summary[:balance] >= 0 %>
+      <div class="bg-white rounded-lg shadow p-5 border-l-4 <%= balance_positive ? 'border-blue-500' : 'border-orange-500' %>">
+        <div class="flex items-center justify-between">
+          <div>
+            <p class="text-sm text-gray-500 font-medium">Số dư</p>
+            <p class="text-2xl font-bold <%= balance_positive ? 'text-blue-600' : 'text-orange-600' %> mt-1">
+              <%= format_currency(@summary[:balance]) %>
+            </p>
+          </div>
+          <span class="text-3xl <%= balance_positive ? 'text-blue-400' : 'text-orange-400' %>">
+            <%= balance_positive ? '✓' : '!' %>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <!-- Biểu đồ tròn phân bổ chi tiêu (T-042.3, FR-012) -->
+      <div class="bg-white rounded-lg shadow p-5">
+        <h2 class="text-base font-semibold text-gray-800 mb-4">Phân bổ chi tiêu theo danh mục</h2>
+        <% if @summary[:category_breakdown].any? %>
+          <%
+            pie_data = @summary[:category_breakdown].each_with_object({}) do |item, h|
+              h["#{item[:category][:icon]} #{item[:category][:name]}"] = item[:total].to_f
+            end
+          %>
+          <%= pie_chart pie_data, height: '250px', colors: @summary[:category_breakdown].map { |i| i[:category][:color] } %>
+        <% else %>
+          <p class="text-gray-400 text-sm text-center py-8">Không có dữ liệu chi tiêu.</p>
+        <% end %>
+      </div>
+
+      <!-- Biểu đồ cột thu/chi theo thời gian (T-042.4, FR-013) -->
+      <div class="bg-white rounded-lg shadow p-5">
+        <h2 class="text-base font-semibold text-gray-800 mb-4">Thu/Chi theo thời gian</h2>
+        <% if @summary[:time_series].any? %>
+          <%
+            bar_data = [
+              { name: 'Thu nhập', data: @summary[:time_series].map { |t| [t[:label], t[:income].to_f] }.to_h },
+              { name: 'Chi tiêu', data: @summary[:time_series].map { |t| [t[:label], t[:expense].to_f] }.to_h }
+            ]
+          %>
+          <%= bar_chart bar_data, height: '250px', colors: ['#22C55E', '#EF4444'] %>
+        <% else %>
+          <p class="text-gray-400 text-sm text-center py-8">Không có dữ liệu.</p>
+        <% end %>
+      </div>
+    </div>
+
+    <!-- Top 5 categories (T-042.5, FR-014) -->
+    <% if @summary[:top_categories].any? %>
+      <div class="bg-white rounded-lg shadow p-5">
+        <h2 class="text-base font-semibold text-gray-800 mb-4">🏆 Top 5 danh mục chi tiêu</h2>
+        <div class="space-y-3">
+          <% @summary[:top_categories].each_with_index do |item, idx| %>
+            <div class="flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-sm text-gray-400 font-medium w-5">#<%= idx + 1 %></span>
+                <span class="text-lg"><%= item[:category][:icon] %></span>
+                <span class="text-sm font-medium text-gray-700" style="color: <%= item[:category][:color] %>">
+                  <%= item[:category][:name] %>
+                </span>
+              </div>
+              <span class="text-sm font-semibold text-red-600"><%= format_currency(item[:total]) %></span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+    <!-- Recent transactions -->
+    <% if @recent_transactions.any? %>
+      <div class="bg-white rounded-lg shadow p-5">
+        <div class="flex items-center justify-between mb-4">
+          <h2 class="text-base font-semibold text-gray-800">Giao dịch gần đây</h2>
+          <%= link_to 'Xem tất cả →', transactions_path, class: 'text-sm text-blue-600 hover:underline' %>
+        </div>
+        <div class="space-y-2">
+          <% @recent_transactions.each do |t| %>
+            <div class="flex items-center justify-between py-2 border-b border-gray-50">
+              <div class="flex items-center gap-2">
+                <span><%= t.category.icon %></span>
+                <div>
+                  <p class="text-sm font-medium text-gray-800"><%= t.category.name %></p>
+                  <p class="text-xs text-gray-400"><%= t.date.strftime('%d/%m/%Y') %></p>
+                </div>
+              </div>
+              <span class="text-sm font-semibold <%= t.transaction_type == 'income' ? 'text-green-600' : 'text-red-600' %>">
+                <%= t.transaction_type == 'income' ? '+' : '-' %><%= format_currency(t.amount) %>
+              </span>
+            </div>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+
+  <% end %>
+</div>

@@ -1,0 +1,21 @@
+<nav class="bg-white shadow-sm border-b border-gray-200">
+  <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+    <div class="flex justify-between h-16 items-center">
+      <!-- Logo -->
+      <div class="flex items-center gap-2">
+        <span class="text-2xl">💰</span>
+        <span class="font-bold text-lg text-gray-900">Expense Tracker</span>
+      </div>
+
+      <!-- Nav links -->
+      <div class="flex gap-6">
+        <%= link_to '📊 Dashboard', dashboard_path,
+              class: "text-sm font-medium px-3 py-2 rounded-md transition-colors #{current_page?(dashboard_path) ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'}" %>
+        <%= link_to '💳 Giao dịch', transactions_path,
+              class: "text-sm font-medium px-3 py-2 rounded-md transition-colors #{request.path.start_with?('/transactions') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'}" %>
+        <%= link_to '🏷️ Danh mục', categories_path,
+              class: "text-sm font-medium px-3 py-2 rounded-md transition-colors #{request.path.start_with?('/categories') ? 'bg-blue-100 text-blue-700' : 'text-gray-600 hover:text-gray-900 hover:bg-gray-100'}" %>
+      </div>
+    </div>
+  </div>
+</nav>

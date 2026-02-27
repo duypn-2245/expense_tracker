@@ -1,0 +1,86 @@
+<%# T-026: Transaction form partial inside Turbo Frame %>
+<turbo-frame id="<%= transaction.new_record? ? 'transaction_form' : "transaction_form_#{transaction.id}" %>">
+  <%= form_with model: transaction, class: "bg-white rounded-lg shadow p-6 mb-4" do |f| %>
+    <h3 class="text-lg font-semibold text-gray-800 mb-4">
+      <%= transaction.new_record? ? 'Thêm giao dịch mới' : 'Chỉnh sửa giao dịch' %>
+    </h3>
+
+    <% if transaction.errors.any? %>
+      <div class="bg-red-50 border border-red-300 rounded p-3 mb-4 text-sm text-red-700">
+        <ul class="list-disc list-inside">
+          <% transaction.errors.full_messages.each do |msg| %>
+            <li><%= msg %></li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <!-- Loại giao dịch -->
+      <div>
+        <%= f.label :transaction_type, 'Loại giao dịch', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+        <div class="flex gap-3" data-controller="filter" data-filter-categories-value="<%= categories.to_json %>">
+          <label class="flex items-center gap-1 cursor-pointer">
+            <%= f.radio_button :transaction_type, 'expense',
+                  checked: (transaction.transaction_type == 'expense' || transaction.new_record?),
+                  class: "text-red-600",
+                  data: { action: 'filter#filterCategories' } %>
+            <span class="text-sm text-red-600 font-medium">Chi tiêu</span>
+          </label>
+          <label class="flex items-center gap-1 cursor-pointer">
+            <%= f.radio_button :transaction_type, 'income',
+                  checked: (transaction.transaction_type == 'income'),
+                  class: "text-green-600",
+                  data: { action: 'filter#filterCategories' } %>
+            <span class="text-sm text-green-600 font-medium">Thu nhập</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Danh mục -->
+      <div>
+        <%= f.label :category_id, 'Danh mục', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+        <%= f.select :category_id,
+              grouped_options_for_select([
+                ['Chi tiêu', categories.expense.map { |c| ["#{c.icon} #{c.name}", c.id, { 'data-type': 'expense' }] }],
+                ['Thu nhập', categories.income.map { |c| ["#{c.icon} #{c.name}", c.id, { 'data-type': 'income' }] }]
+              ], transaction.category_id),
+              { prompt: 'Chọn danh mục' },
+              { class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border px-3 py-2',
+                id: "transaction_category_select_#{transaction.object_id}",
+                data: { filter_target: 'categorySelect' } } %>
+      </div>
+
+      <!-- Số tiền -->
+      <div>
+        <%= f.label :amount, 'Số tiền (₫)', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+        <%= f.number_field :amount, min: 1, step: 1000,
+              placeholder: 'VD: 150000',
+              class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border px-3 py-2' %>
+      </div>
+
+      <!-- Ngày -->
+      <div>
+        <%= f.label :date, 'Ngày', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+        <%= f.date_field :date, value: transaction.date || Date.today,
+              class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border px-3 py-2' %>
+      </div>
+
+      <!-- Mô tả -->
+      <div class="sm:col-span-2">
+        <%= f.label :description, 'Mô tả (tùy chọn)', class: 'block text-sm font-medium text-gray-700 mb-1' %>
+        <%= f.text_area :description, rows: 2,
+              placeholder: 'Ghi chú về giao dịch...',
+              class: 'mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:ring-blue-500 focus:border-blue-500 sm:text-sm border px-3 py-2' %>
+      </div>
+    </div>
+
+    <div class="flex gap-3 mt-4 justify-end">
+      <%= link_to 'Hủy', transactions_path,
+            data: { turbo_frame: '_top' },
+            class: 'px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50' %>
+      <%= f.submit transaction.new_record? ? 'Lưu giao dịch' : 'Cập nhật',
+            class: 'px-4 py-2 text-sm font-medium text-white bg-blue-600 border border-transparent rounded-md hover:bg-blue-700 cursor-pointer' %>
+    </div>
+  <% end %>
+</turbo-frame>

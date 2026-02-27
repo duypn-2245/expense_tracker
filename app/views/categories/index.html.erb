@@ -1,0 +1,38 @@
+<%# T-033: Categories index view %>
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">🏷️ Danh mục</h1>
+    <%= link_to '+ Thêm danh mục', new_category_path,
+          data: { turbo_frame: 'category_form' },
+          class: 'px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700' %>
+  </div>
+
+  <!-- New category form (Turbo Frame) -->
+  <turbo-frame id="category_form">
+    <%= render 'form', category: Category.new %>
+  </turbo-frame>
+
+  <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+    <!-- Chi tiêu -->
+    <div class="bg-white rounded-lg shadow p-5">
+      <h2 class="text-base font-semibold text-red-600 mb-3 flex items-center gap-2">
+        <span>↓</span> Chi tiêu
+        <span class="text-xs font-normal text-gray-500">(<%= @expense_categories.count %>)</span>
+      </h2>
+      <div id="expense_categories_list" class="space-y-2">
+        <%= render @expense_categories %>
+      </div>
+    </div>
+
+    <!-- Thu nhập -->
+    <div class="bg-white rounded-lg shadow p-5">
+      <h2 class="text-base font-semibold text-green-600 mb-3 flex items-center gap-2">
+        <span>↑</span> Thu nhập
+        <span class="text-xs font-normal text-gray-500">(<%= @income_categories.count %>)</span>
+      </h2>
+      <div id="income_categories_list" class="space-y-2">
+        <%= render @income_categories %>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,30 @@
+<%# Category row partial %>
+<div id="category_<%= category.id %>" class="flex items-center justify-between p-3 rounded-lg border border-gray-100 bg-white hover:bg-gray-50">
+  <div class="flex items-center gap-3">
+    <span class="text-2xl"><%= category.icon %></span>
+    <div class="w-4 h-4 rounded-full border border-gray-200" style="background-color: <%= category.color %>"></div>
+    <span class="font-medium text-gray-800"><%= category.name %></span>
+    <% if category.is_default? %>
+      <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-600">Mặc định</span>
+    <% end %>
+  </div>
+
+  <div class="flex items-center gap-2">
+    <%= link_to '✏️', edit_category_path(category),
+          data: { turbo_frame: "category_form_#{category.id}" },
+          class: 'text-blue-600 hover:text-blue-800 text-sm' %>
+
+    <% if category.deletable? %>
+      <%= button_to '🗑️', category_path(category),
+            method: :delete,
+            data: { turbo_confirm: 'Bạn có chắc muốn xóa danh mục này?' },
+            class: 'text-red-600 hover:text-red-800 bg-transparent border-0 cursor-pointer p-0 text-sm',
+            form_class: 'inline' %>
+    <% else %>
+      <span class="text-gray-300 text-sm cursor-not-allowed" title="Không thể xóa danh mục đang có giao dịch">🗑️</span>
+    <% end %>
+  </div>
+</div>
+
+<%# Edit form frame %>
+<turbo-frame id="category_form_<%= category.id %>"></turbo-frame>

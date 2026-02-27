@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="vi">
+  <head>
+    <title><%= content_for(:title) || "Expense Tracker" %></title>
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta charset="UTF-8">
+    <%= csrf_meta_tags %>
+    <%= csp_meta_tag %>
+
+    <!-- Tailwind CSS CDN (T-073) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Chart.js CDN (T-005) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4/dist/chart.umd.min.js"></script>
+    <!-- Chartkick (T-005) -->
+    <%= javascript_include_tag "chartkick.js", "nonce": true %>
+
+    <%= stylesheet_link_tag "application", "data-turbo-track": "reload" %>
+    <%= javascript_importmap_tags %>
+  </head>
+
+  <body class="bg-gray-50 min-h-screen text-gray-900">
+    <%= render 'shared/navbar' %>
+
+    <div id="flash_messages">
+      <%= render 'shared/flash' %>
+    </div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+      <%= yield %>
+    </main>
+  </body>
+</html>
+
+    <%= yield %>
+  </body>
+</html>

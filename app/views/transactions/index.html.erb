@@ -1,0 +1,125 @@
+<%# T-025: Transactions index view %>
+<div class="space-y-6">
+  <div class="flex items-center justify-between">
+    <h1 class="text-2xl font-bold text-gray-900">💳 Giao dịch</h1>
+    <%= link_to '+ Thêm giao dịch', new_transaction_path,
+          data: { turbo_frame: 'transaction_form' },
+          class: 'px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-md hover:bg-blue-700' %>
+  </div>
+
+  <!-- New transaction form (Turbo Frame) -->
+  <turbo-frame id="transaction_form">
+    <%= render 'form', transaction: Transaction.new, categories: Category.all %>
+  </turbo-frame>
+
+  <!-- Filter form (T-052) -->
+  <div class="bg-white rounded-lg shadow p-4">
+    <%= search_form_for @q, url: transactions_path, html: { class: 'space-y-3' } do |f| %>
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+        <div>
+          <%= f.label :description_cont, 'Tìm kiếm', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.search_field :description_cont, placeholder: 'Từ khóa mô tả...',
+                class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' %>
+        </div>
+        <div>
+          <%= f.label :transaction_type_eq, 'Loại', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.select :transaction_type_eq,
+                [['Thu nhập', 'income'], ['Chi tiêu', 'expense']],
+                { include_blank: 'Tất cả' },
+                { class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' } %>
+        </div>
+        <div>
+          <%= f.label :date_gteq, 'Từ ngày', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.date_field :date_gteq, class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' %>
+        </div>
+        <div>
+          <%= f.label :date_lteq, 'Đến ngày', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.date_field :date_lteq, class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' %>
+        </div>
+        <div>
+          <%= f.label :category_id_in, 'Danh mục', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.collection_select :category_id_in, Category.all.order(:name), :id, :name,
+                {},
+                { multiple: true,
+                  class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500',
+                  size: 3 } %>
+        </div>
+        <div>
+          <%= f.label :amount_gteq, 'Số tiền từ', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.number_field :amount_gteq, min: 0, placeholder: '0',
+                class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' %>
+        </div>
+        <div>
+          <%= f.label :amount_lteq, 'Số tiền đến', class: 'block text-xs font-medium text-gray-500 mb-1' %>
+          <%= f.number_field :amount_lteq, min: 0, placeholder: '∞',
+                class: 'block w-full rounded border-gray-300 text-sm px-3 py-1.5 border focus:ring-blue-500 focus:border-blue-500' %>
+        </div>
+        <div class="flex items-end gap-2">
+          <%= f.submit 'Lọc',
+                class: 'px-4 py-1.5 bg-gray-800 text-white text-sm rounded hover:bg-gray-700 cursor-pointer' %>
+          <% if params[:q].present? %>
+            <%= link_to 'Xóa bộ lọc', transactions_path,
+                  class: 'px-4 py-1.5 bg-gray-200 text-gray-700 text-sm rounded hover:bg-gray-300' %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+
+  <!-- Sort controls + Result count (T-053, T-054) -->
+  <div class="flex items-center justify-between">
+    <div id="transactions_count" class="text-sm text-gray-500">
+      Tìm thấy <span class="font-semibold text-gray-900"><%= @total_count %></span> giao dịch
+    </div>
+    <div class="flex gap-3 text-sm text-gray-600">
+      Sắp xếp:
+      <%= sort_link(@q, :date, 'Ngày', class: 'text-blue-600 hover:underline') %>
+      <%= sort_link(@q, :amount, 'Số tiền', class: 'text-blue-600 hover:underline') %>
+      <%= sort_link(@q, 'category_name', 'Danh mục', class: 'text-blue-600 hover:underline') %>
+    </div>
+    <!-- Export CSV (T-062) -->
+    <% if @total_count > 0 %>
+      <%= link_to '⬇️ Export CSV',
+            exports_transactions_path(q: params.fetch(:q, {}).permit!, format: :csv),
+            data: { turbo: false },
+            class: 'px-3 py-1.5 bg-green-600 text-white text-sm rounded hover:bg-green-700' %>
+    <% else %>
+      <span class="px-3 py-1.5 bg-gray-200 text-gray-400 text-sm rounded cursor-not-allowed">⬇️ Export CSV</span>
+    <% end %>
+  </div>
+
+  <!-- Transactions table -->
+  <div class="bg-white rounded-lg shadow overflow-hidden">
+    <% if @transactions.empty? %>
+      <%# T-056: Empty state %>
+      <div class="text-center py-12 text-gray-500">
+        <p class="text-5xl mb-3">🔍</p>
+        <p class="text-lg font-medium">Không tìm thấy giao dịch phù hợp.</p>
+        <% if params[:q].present? %>
+          <%= link_to 'Xóa bộ lọc', transactions_path, class: 'mt-2 inline-block text-blue-600 hover:underline' %>
+        <% end %>
+      </div>
+    <% else %>
+      <table class="min-w-full divide-y divide-gray-200">
+        <thead class="bg-gray-50">
+          <tr>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ngày</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Loại</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Danh mục</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Số tiền</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Mô tả</th>
+            <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+          </tr>
+        </thead>
+        <tbody id="transactions_list" class="bg-white divide-y divide-gray-100">
+          <%= render @transactions %>
+        </tbody>
+      </table>
+
+      <!-- Pagy pagination -->
+      <div class="px-4 py-3 border-t border-gray-200 text-sm">
+        <%== pagy_nav(@pagy) if @pagy.pages > 1 %>
+      </div>
+    <% end %>
+  </div>
+</div>
