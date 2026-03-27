@@ -20,7 +20,7 @@ gem "jbuilder"
 # Core features
 gem "chartkick"             # Biểu đồ
 gem "groupdate"             # Group by time period
-gem "pagy", "~> 8.0"                  # Phân trang
+gem "pagy", "~> 43.4"                 # Phân trang
 gem "ransack"               # Filter/Search
 
 # Windows does not include zoneinfo files, so bundle the tzinfo-data gem
